@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 
-export default function Message({ role, text }) {
+export default function Message({ role, text, failed = false }) {
 
     const isUser = role === "user";
     const [copied, setCopied] = useState(false);
@@ -64,7 +64,11 @@ export default function Message({ role, text }) {
                     </div>
 
                 )}
-
+                {isUser && failed && (
+                    <div className="text-xs text-red-200 mb-2 font-semibold">
+                       ⚠️ فشل الإرسال
+                    </div>
+                )}
                 <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
                     components={{

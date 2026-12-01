@@ -1,82 +1,171 @@
+
 import sqlite3
 import uuid
+from pathlib import Path
 
-conn = sqlite3.connect("memory.db", check_same_thread=False)
-cursor = conn.cursor()
+DB_PATH = Path(__file__).resolve().parents[1] / "memory.db"
 
-# جدول المحادثات
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS sessions (
-    id TEXT PRIMARY KEY,
-    title TEXT
-)
-""")
+def get_connection():
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
 
-# جدول الرسائل
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_id TEXT,
-    role TEXT,
-    message TEXT
-)
-""")
+def init_memory_tables():
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS sessions (
+                id TEXT PRIMARY KEY,
+                title TEXT,
+                user_id INTEGER REFERENCES users(id),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
 
-conn.commit()
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL,
+                role TEXT NOT NULL,
+                message TEXT NOT NULL,
+                FOREIGN KEY (session_id) REFERENCES sessions(id)
+            )
+        """)
 
+        columns = {
+            row["name"]
+            for row in conn.execute(
+                "PRAGMA table_info(sessions)"
+            ).fetchall()
+        }
 
-def create_session():
+        if "user_id" not in columns:
+            conn.execute(
+                "ALTER TABLE sessions ADD COLUMN user_id INTEGER"
+            )
 
+        if "created_at" not in columns:
+            conn.execute(
+                "ALTER TABLE sessions ADD COLUMN created_at TEXT"
+            )
+            conn.execute("""
+                UPDATE sessions
+                SET created_at = CURRENT_TIMESTAMP
+                WHERE created_at IS NULL OR TRIM(created_at) = ''
+            """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_sessions_user
+            ON sessions(user_id)
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_messages_session
+            ON messages(session_id, id)
+        """)
+
+def create_session(user_id, title="New Chat"):
     session_id = str(uuid.uuid4())
 
-    cursor.execute(
-        "INSERT INTO sessions (id, title) VALUES (?, ?)",
-        (session_id, "New Chat")
-    )
-
-    conn.commit()
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO sessions (id, title, user_id)
+            VALUES (?, ?, ?)
+            """,
+            (session_id, title, user_id)
+        )
 
     return session_id
 
+def session_belongs_to_user(session_id, user_id):
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT id FROM sessions
+            WHERE id = ? AND user_id = ?
+            """,
+            (session_id, user_id)
+        ).fetchone()
 
-def save(session_id, role, message):
+    return row is not None
 
-    cursor.execute(
-        "INSERT INTO messages (session_id, role, message) VALUES (?, ?, ?)",
-        (session_id, role, message)
-    )
+def save(session_id, user_id, role, message):
+    with get_connection() as conn:
+        result = conn.execute(
+            """
+            SELECT id FROM sessions
+            WHERE id = ? AND user_id = ?
+            """,
+            (session_id, user_id)
+        ).fetchone()
 
-    conn.commit()
+        if result is None:
+            raise PermissionError("Session does not belong to user")
 
+        conn.execute(
+            """
+            INSERT INTO messages (session_id, role, message)
+            VALUES (?, ?, ?)
+            """,
+            (session_id, role, message)
+        )
 
-def load_last(session_id, limit=10):
-
-    cursor.execute(
-        """
-        SELECT role, message
-        FROM messages
-        WHERE session_id=?
-        ORDER BY id DESC
-        LIMIT ?
-        """,
-        (session_id, limit)
-    )
-
-    rows = cursor.fetchall()
+def load_last(session_id, user_id, limit=10):
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT m.role, m.message
+            FROM messages m
+            JOIN sessions s ON s.id = m.session_id
+            WHERE s.id = ? AND s.user_id = ?
+            ORDER BY m.id DESC
+            LIMIT ?
+            """,
+            (session_id, user_id, limit)
+        ).fetchall()
 
     return [
         {
-            "role": role,
-            "content": message
+            "role": row["role"],
+            "content": row["message"]
         }
-        for role, message in reversed(rows)
+        for row in reversed(rows)
     ]
 
+def get_sessions(user_id):
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, title, created_at
+            FROM sessions
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+            """,
+            (user_id,)
+        ).fetchall()
 
-def get_sessions():
+    return [dict(row) for row in rows]
 
-    cursor.execute(
-        "SELECT id, title FROM sessions"
-    )
+def get_session_messages(session_id, user_id):
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT m.role, m.message
+            FROM messages m
+            JOIN sessions s ON s.id = m.session_id
+            WHERE s.id = ? AND s.user_id = ?
+            ORDER BY m.id ASC
+            """,
+            (session_id, user_id)
+        ).fetchall()
 
-    return cursor.fetchall()
+    return [
+        {
+            "role": row["role"],
+            "content": row["message"]
+        }
+        for row in rows
+    ]
+
+init_memory_tables()

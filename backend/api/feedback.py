@@ -1,21 +1,25 @@
-from fastapi import APIRouter
-from pydantic import BaseModel
 
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from api.auth import get_current_user
 from database.feedback import save_feedback
 
 router = APIRouter()
 
 
 class FeedbackRequest(BaseModel):
-    question: str
-    answer: str
-    rating: int
-    comment: str = ""
+    question: str = Field(min_length=1, max_length=10000)
+    answer: str = Field(min_length=1, max_length=10000)
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=2000)
 
 
 @router.post("/feedback")
-def feedback(data: FeedbackRequest):
-
+def feedback(
+    data: FeedbackRequest,
+    user=Depends(get_current_user)
+):
     save_feedback(
         data.question,
         data.answer,

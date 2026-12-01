@@ -1,28 +1,38 @@
+
 import sqlite3
+from pathlib import Path
 
-conn = sqlite3.connect("memory.db", check_same_thread=False)
-cursor = conn.cursor()
+DB_PATH = Path(__file__).resolve().parents[1] / "memory.db"
 
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS feedback(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    question TEXT,
-    answer TEXT,
-    rating INTEGER,
-    comment TEXT
-)
-""")
 
-conn.commit()
+def get_connection():
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_feedback_table():
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                question TEXT,
+                answer TEXT,
+                rating INTEGER,
+                comment TEXT
+            )
+        """)
 
 
 def save_feedback(question, answer, rating, comment=""):
-    cursor.execute(
-        """
-        INSERT INTO feedback(question, answer, rating, comment)
-        VALUES(?,?,?,?)
-        """,
-        (question, answer, rating, comment)
-    )
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO feedback (question, answer, rating, comment)
+            VALUES (?, ?, ?, ?)
+            """,
+            (question, answer, rating, comment)
+        )
 
-    conn.commit()
+
+init_feedback_table()
