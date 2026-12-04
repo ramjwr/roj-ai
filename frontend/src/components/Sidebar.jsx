@@ -13,6 +13,11 @@ export default function Sidebar({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [editingSessionId, setEditingSessionId] = useState(null);
+  const [editingTitle, setEditingTitle] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [renameError, setRenameError] = useState("");
+
   useEffect(() => {
     async function loadSessions() {
       try {
@@ -31,6 +36,66 @@ export default function Sidebar({
 
     loadSessions();
   }, [setSessions]);
+
+  // بدء تعديل اسم المحادثة
+  function startEditing(session) {
+    setEditingSessionId(session.id);
+    setEditingTitle(session.title || "");
+    setRenameError("");
+  }
+
+  // إلغاء التعديل
+  function cancelEditing() {
+    setEditingSessionId(null);
+    setEditingTitle("");
+    setRenameError("");
+  }
+
+  // حفظ الاسم الجديد
+  async function saveNewTitle(sessionId) {
+    const title = editingTitle.trim();
+
+    if (!title) {
+      setRenameError("اكتب اسم المحادثة أولاً.");
+      return;
+    }
+
+    if (title.length > 60) {
+      setRenameError("الاسم يجب ألا يتجاوز 60 حرفاً.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setRenameError("");
+
+      const response = await api.patch(
+        `/chat/sessions/${sessionId}/title`,
+        { title }
+      );
+
+      const savedTitle = response.data.title;
+
+      setSessions((previousSessions) =>
+        previousSessions.map((session) =>
+          session.id === sessionId
+            ? { ...session, title: savedTitle }
+            : session
+        )
+      );
+
+      cancelEditing();
+
+    } catch (err) {
+      console.error("Failed to rename session:", err);
+      setRenameError(
+        err.response?.data?.detail ||
+        "تعذر تعديل اسم المحادثة. حاول مرة أخرى."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <aside className="w-72 shrink-0 bg-[#FAF9F6] border-r border-[#EAE7E1] p-5 flex flex-col h-screen text-[#292638]">
@@ -82,9 +147,11 @@ export default function Sidebar({
         {!loading && !error && sessions.length === 0 && (
           <div className="text-center py-8 px-3">
             <div className="text-3xl mb-3">💬</div>
+
             <p className="text-sm text-[#9993A6]">
               No conversations yet.
             </p>
+
             <p className="text-xs text-[#B5AFBC] mt-1">
               Start your first chat!
             </p>
@@ -92,21 +159,102 @@ export default function Sidebar({
         )}
 
         <div className="space-y-2">
+
           {sessions.map((session) => (
-            <button
+            <div
               key={session.id}
-              onClick={() => onSelectSession(session.id)}
-              className={`w-full text-left px-3 py-3 rounded-xl text-sm truncate transition-all duration-200 ${
+              className={`rounded-xl transition-all duration-200 ${
                 activeSessionId === session.id
-                  ? "bg-[#EEEAFB] text-[#6955C8] font-semibold"
-                  : "text-[#777181] hover:bg-[#F0EEE9] hover:text-[#292638]"
+                  ? "bg-[#EEEAFB]"
+                  : "hover:bg-[#F0EEE9]"
               }`}
-              title={session.title || "New Chat"}
             >
-              <span className="mr-2">💬</span>
-              {session.title || "New Chat"}
-            </button>
+
+              {editingSessionId === session.id ? (
+
+                /* وضع تعديل الاسم */
+                <div className="p-2">
+
+                  <input
+                    type="text"
+                    value={editingTitle}
+                    onChange={(e) => setEditingTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !saving) {
+                        saveNewTitle(session.id);
+                      }
+
+                      if (e.key === "Escape" && !saving) {
+                        cancelEditing();
+                      }
+                    }}
+                    maxLength={60}
+                    autoFocus
+                    disabled={saving}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#C8BDF0] outline-none focus:ring-2 focus:ring-violet-200 bg-white text-[#393347]"
+                    placeholder="اسم المحادثة"
+                  />
+
+                  <div className="flex gap-2 mt-2">
+
+                    <button
+                      onClick={() => saveNewTitle(session.id)}
+                      disabled={saving}
+                      className="flex-1 bg-[#7662D9] hover:bg-[#6652C9] text-white text-xs py-2 rounded-lg disabled:opacity-50"
+                    >
+                      {saving ? "جاري الحفظ..." : "✓ حفظ"}
+                    </button>
+
+                    <button
+                      onClick={cancelEditing}
+                      disabled={saving}
+                      className="flex-1 bg-[#EAE7E1] hover:bg-[#DEDAD2] text-[#777181] text-xs py-2 rounded-lg disabled:opacity-50"
+                    >
+                      إلغاء
+                    </button>
+
+                  </div>
+
+                  {renameError && (
+                    <p className="text-xs text-red-500 mt-2">
+                      {renameError}
+                    </p>
+                  )}
+
+                </div>
+
+              ) : (
+
+                /* عرض المحادثة */
+                <div className="flex items-center gap-1 p-1">
+
+                  <button
+                    onClick={() => onSelectSession(session.id)}
+                    className={`flex-1 min-w-0 text-left px-2 py-3 rounded-lg text-sm truncate transition-all duration-200 ${
+                      activeSessionId === session.id
+                        ? "text-[#6955C8] font-semibold"
+                        : "text-[#777181] hover:text-[#292638]"
+                    }`}
+                    title={session.title || "New Chat"}
+                  >
+                    <span className="mr-2">💬</span>
+                    {session.title || "New Chat"}
+                  </button>
+
+                  <button
+                    onClick={() => startEditing(session)}
+                    title="تعديل اسم المحادثة"
+                    className="shrink-0 w-9 h-9 rounded-lg text-[#9993A6] hover:bg-white hover:text-[#7662D9] transition-all"
+                  >
+                    ✏️
+                  </button>
+
+                </div>
+              )}
+
+            </div>
           ))}
+
         </div>
       </div>
 

@@ -5,11 +5,13 @@ from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parents[1] / "memory.db"
 
+
 def get_connection():
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
 
 def init_memory_tables():
     with get_connection() as conn:
@@ -64,6 +66,7 @@ def init_memory_tables():
             ON messages(session_id, id)
         """)
 
+
 def create_session(user_id, title="New Chat"):
     session_id = str(uuid.uuid4())
 
@@ -78,6 +81,30 @@ def create_session(user_id, title="New Chat"):
 
     return session_id
 
+
+def update_session_title(session_id, user_id, message):
+    # تحويل أول رسالة إلى عنوان مختصر
+    title = " ".join(message.split())
+
+    max_length = 45
+
+    if len(title) > max_length:
+        shortened = title[:max_length].rsplit(" ", 1)[0]
+        title = (shortened or title[:max_length]).rstrip() + "…"
+
+    with get_connection() as conn:
+        conn.execute(
+            """
+            UPDATE sessions
+            SET title = ?
+            WHERE id = ?
+              AND user_id = ?
+              AND (title IS NULL OR TRIM(title) = '' OR title = 'New Chat')
+            """,
+            (title, session_id, user_id)
+        )
+
+
 def session_belongs_to_user(session_id, user_id):
     with get_connection() as conn:
         row = conn.execute(
@@ -89,6 +116,7 @@ def session_belongs_to_user(session_id, user_id):
         ).fetchone()
 
     return row is not None
+
 
 def save(session_id, user_id, role, message):
     with get_connection() as conn:
@@ -110,6 +138,16 @@ def save(session_id, user_id, role, message):
             """,
             (session_id, role, message)
         )
+
+        conn.execute(
+            """
+            UPDATE sessions
+            SET created_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND user_id = ?
+            """,
+            (session_id, user_id)
+        )
+
 
 def load_last(session_id, user_id, limit=10):
     with get_connection() as conn:
@@ -133,6 +171,7 @@ def load_last(session_id, user_id, limit=10):
         for row in reversed(rows)
     ]
 
+
 def get_sessions(user_id):
     with get_connection() as conn:
         rows = conn.execute(
@@ -146,6 +185,7 @@ def get_sessions(user_id):
         ).fetchall()
 
     return [dict(row) for row in rows]
+
 
 def get_session_messages(session_id, user_id):
     with get_connection() as conn:
@@ -168,4 +208,26 @@ def get_session_messages(session_id, user_id):
         for row in rows
     ]
 
+
 init_memory_tables()
+
+
+def rename_session(session_id: int, user_id: int, new_title: str):
+    title = " ".join(new_title.split()).strip()
+
+    if not title:
+        raise ValueError("Conversation title cannot be empty")
+
+    title = title[:60]
+
+    with get_connection() as conn:
+        result = conn.execute(
+            """
+            UPDATE sessions
+            SET title = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            (title, session_id, user_id)
+        )
+
+        return result.rowcount > 0
