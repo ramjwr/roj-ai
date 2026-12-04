@@ -3,6 +3,7 @@ import os
 import logging
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 load_dotenv()
 
@@ -13,9 +14,22 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 if not GEMINI_API_KEY:
     raise RuntimeError("GEMINI_API_KEY is missing from backend/.env")
 
+
+# إعدادات الاتصال وإعادة المحاولة
 client = genai.Client(
-    api_key=GEMINI_API_KEY
+    api_key=GEMINI_API_KEY,
+    http_options=types.HttpOptions(
+        timeout=60000,
+        retry_options=types.HttpRetryOptions(
+            initial_delay=1.0,
+            attempts=5,
+            exp_base=2.0,
+            max_delay=8.0,
+            http_status_codes=[408, 429, 500, 502, 503, 504],
+        ),
+    ),
 )
+
 
 ROJAI_PERSONALITY = """
 أنت RojAI، صديق ذكي ولطيف ومساعد دراسي متميز.
@@ -73,6 +87,7 @@ ROJAI_PERSONALITY = """
 هدفك أن تجعل المستخدم يفهم المعلومة بسهولة، ويشعر أن لديه صديقاً يساعده في رحلته الدراسية.
 """
 
+
 def ask_gemini(prompt: str):
     try:
         full_prompt = f"""
@@ -93,5 +108,7 @@ def ask_gemini(prompt: str):
         return response.text
 
     except Exception:
-        logger.exception("Gemini request failed")
-        raise RuntimeError("AI service is temporarily unavailable") from None
+        logger.exception("Gemini request failed after retry attempts")
+        raise RuntimeError(
+            "AI service is temporarily unavailable. Please try again."
+        ) from None

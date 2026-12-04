@@ -1,14 +1,18 @@
 
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
+
 from api.auth import get_current_user
+
 from database.memory import (
     create_session,
     save,
     load_last,
     get_sessions,
     get_session_messages,
-    session_belongs_to_user
+    session_belongs_to_user,
+    update_session_title,
+    rename_session
 )
 
 from services.intent_service import detect_intent
@@ -18,9 +22,15 @@ from services.gemini_service import ask_gemini
 
 router = APIRouter()
 
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=10000)
     session_id: str | None = None
+
+
+class RenameSessionRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=60)
+
 
 @router.post("/chat")
 def chat(
@@ -40,6 +50,7 @@ def chat(
 
     if session_id is None:
         session_id = create_session(user_id)
+
     elif not session_belongs_to_user(session_id, user_id):
         raise HTTPException(
             status_code=404,
@@ -47,6 +58,7 @@ def chat(
         )
 
     context = load_last(session_id, user_id, 10)
+    is_first_message = len(context) == 0
 
     history = "\n".join(
         f"{msg['role']}: {msg['content']}"
@@ -65,8 +77,16 @@ def chat(
 
     save(session_id, user_id, "user", message)
 
+    if is_first_message:
+        update_session_title(
+            session_id,
+            user_id,
+            message
+        )
+
     try:
         answer = ask_gemini(prompt)
+
     except RuntimeError:
         raise HTTPException(
             status_code=503,
@@ -80,11 +100,13 @@ def chat(
         "session_id": session_id
     }
 
+
 @router.get("/chat/sessions")
 def list_chat_sessions(user=Depends(get_current_user)):
     return {
         "sessions": get_sessions(user["id"])
     }
+
 
 @router.get("/chat/sessions/{session_id}")
 def read_chat_session(
@@ -100,4 +122,36 @@ def read_chat_session(
     return {
         "session_id": session_id,
         "messages": get_session_messages(session_id, user["id"])
+    }
+
+
+@router.patch("/chat/sessions/{session_id}/title")
+def update_session_name(
+    session_id: str,
+    data: RenameSessionRequest,
+    user=Depends(get_current_user)
+):
+    title = " ".join(data.title.split()).strip()
+
+    if not title:
+        raise HTTPException(
+            status_code=400,
+            detail="Title cannot be empty"
+        )
+
+    updated = rename_session(
+        session_id=session_id,
+        user_id=user["id"],
+        new_title=title
+    )
+
+    if not updated:
+        raise HTTPException(
+            status_code=404,
+            detail="Session not found"
+        )
+
+    return {
+        "success": True,
+        "title": title[:60]
     }
