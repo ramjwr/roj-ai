@@ -5,3 +5,9 @@ google-genai
 python-dotenv
 pwdlib[argon2]
 PyJWT
+
+# Document processing
+PyMuPDF==1.26.7
+python-docx==1.2.0
+python-pptx==1.0.2
+python-multipart==0.0.34
