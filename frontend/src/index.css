@@ -3,7 +3,7 @@
 
 /* Base document direction */
 html {
-  direction: ltr;
+  direction: rtl;
   text-align: start;
 }
 
@@ -20,9 +20,11 @@ body {
   margin: 0;
   min-width: 320px;
   text-align: start;
+  background-color: #FDFCF9;
+  color: #292638;
 }
 
-/* Form controls inherit the active language direction */
+/* Form controls inherit active or local direction */
 input,
 textarea,
 select,
@@ -30,33 +32,50 @@ button {
   font: inherit;
 }
 
-html[dir="rtl"] input,
-html[dir="rtl"] textarea,
-html[dir="rtl"] select {
-  direction: rtl;
-  text-align: right;
+/* Always isolate code blocks, inline code, URLs, and technical content as LTR */
+code,
+pre,
+.technical-content,
+.ltr-isolate {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+  text-align: left !important;
 }
 
-html[dir="ltr"] input,
-html[dir="ltr"] textarea,
-html[dir="ltr"] select {
-  direction: ltr;
-  text-align: left;
+/* Keep mixed-direction prose clean */
+.prose-bidi p,
+.prose-bidi li,
+.prose-bidi h1,
+.prose-bidi h2,
+.prose-bidi h3,
+.prose-bidi h4,
+.prose-bidi blockquote,
+.prose-bidi td,
+.prose-bidi th {
+  unicode-bidi: plaintext;
 }
 
-/* Preserve left-to-right direction for technical content */
-[dir="ltr"] code,
-[dir="ltr"] pre,
-[dir="ltr"] .technical-content {
-  direction: ltr;
-  text-align: left;
+.prose-bidi pre {
+  margin: 0.75rem 0;
+  border-radius: 0.75rem;
+  overflow-x: auto;
 }
 
-/* Allow explicit direction overrides */
-[dir="rtl"] {
+.prose-bidi table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.875rem;
+}
+
+.prose-bidi th,
+.prose-bidi td {
+  border: 1px solid #E8E2F3;
+  padding: 0.5rem 0.75rem;
   text-align: start;
 }
 
-[dir="ltr"] {
-  text-align: start;
+.prose-bidi th {
+  background-color: #F6F3FD;
+  font-weight: 600;
 }

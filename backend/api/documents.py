@@ -13,6 +13,7 @@ from database.documents import (
     create_document,
     delete_document,
     get_document_by_id,
+    get_document_chunks,
     get_user_documents,
     get_session_documents,
     save_document_chunks,
@@ -61,100 +62,6 @@ def _safe_filename(filename: str) -> str:
     name = name.strip(" .")
 
     return name[:255] or "upload"
-
-
-def _extract_text(value, depth=0):
-    """Extract readable text from common parser result structures."""
-    if depth > 12 or value is None:
-        return ""
-
-    if isinstance(value, str):
-        return value.strip()
-
-    if isinstance(value, (int, float, bool)):
-        return ""
-
-    if isinstance(value, list):
-        parts = [
-            _extract_text(item, depth + 1)
-            for item in value
-        ]
-        return "\n\n".join(part for part in parts if part)
-
-    if isinstance(value, dict):
-        preferred_keys = (
-            "content", "text", "full_text", "extracted_text",
-            "body", "markdown", "source"
-        )
-
-        for key in preferred_keys:
-            if key in value:
-                result = _extract_text(value[key], depth + 1)
-                if result:
-                    return result
-
-        parts = []
-
-        for key in (
-            "pages", "chapters", "sections", "slides",
-            "sheets", "paragraphs", "blocks", "entries",
-            "messages", "cells"
-        ):
-            if key in value:
-                result = _extract_text(value[key], depth + 1)
-                if result:
-                    parts.append(result)
-
-        return "\n\n".join(parts)
-
-    return ""
-
-
-def _extract_pages(parsed):
-    """Preserve page numbers when the parser returns page-level data."""
-    if not isinstance(parsed, dict):
-        return []
-
-    pages = parsed.get("pages")
-
-    if not isinstance(pages, list):
-        return []
-
-    result = []
-
-    for index, page in enumerate(pages, start=1):
-        if isinstance(page, dict):
-            content = _extract_text(page)
-            page_number = page.get("page_number", index)
-        else:
-            content = _extract_text(page)
-            page_number = index
-
-        if content:
-            result.append({
-                "page_number": page_number,
-                "content": content,
-            })
-
-    return result
-
-
-def _build_chunks(parsed, text, document_id, filename):
-    pages = _extract_pages(parsed)
-
-    if pages:
-        return chunk_pages(
-            pages=pages,
-            document_id=document_id,
-            filename=filename,
-        )
-
-    return chunk_text(
-        text=text,
-        document_id=document_id,
-        filename=filename,
-    )
-
 
 
 def _process_document(destination, document_id, user_id, filename):
@@ -212,68 +119,6 @@ def _process_document(destination, document_id, user_id, filename):
         metadata["document_id"] = document_id
         metadata["filename"] = filename
         metadata["language"] = detected_language
-
-        chunk["metadata"] = metadata
-
-    saved_count = save_document_chunks(
-        document_id=document_id,
-        user_id=user_id,
-        chunks=chunks,
-    )
-
-    if saved_count == 0:
-        raise ValueError("No document chunks were saved.")
-
-    return {
-        "language": detected_language,
-        "chunks_count": saved_count,
-    }
-
-    """
-    Parse, normalize, detect language, chunk, and save a document.
-
-    This function runs in a worker thread so CPU-heavy parsing
-    does not block the asynchronous upload endpoint.
-    """
-    parsed = parse_file(
-        str(destination),
-        language="unknown",
-    )
-
-    if not isinstance(parsed, (dict, list, str)):
-        raise ValueError("Unsupported parser result.")
-
-    normalized = normalize_document(parsed)
-    extracted_text = _extract_text(normalized)
-
-    if not extracted_text:
-        raise ValueError(
-            "No readable text could be extracted from this file."
-        )
-
-    detected_language = detect_language(extracted_text)
-
-    chunks = _build_chunks(
-        parsed=normalized,
-        text=extracted_text,
-        document_id=document_id,
-        filename=filename,
-    )
-
-    if not chunks:
-        raise ValueError(
-            "No usable text chunks were generated."
-        )
-
-    for chunk in chunks:
-        metadata = chunk.get("metadata")
-
-        if not isinstance(metadata, dict):
-            metadata = {}
-
-        metadata["language"] = detected_language
-        metadata["document_id"] = document_id
-        metadata["filename"] = filename
 
         chunk["metadata"] = metadata
 
@@ -454,6 +299,32 @@ def list_session_documents(
             user["id"],
         )
     }
+@router.get("/{document_id}/content")
+def get_document_extracted_content(
+    document_id: int,
+    user=Depends(get_current_user),
+):
+    """Return extracted text chunks and preserved source metadata for a document."""
+    document = get_document_by_id(document_id, user["id"])
+
+    if document is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found.",
+        )
+
+    chunks = get_document_chunks(document_id, user["id"])
+
+    return {
+        "document_id": document["id"],
+        "filename": document["filename"],
+        "file_type": document["file_type"],
+        "status": document["status"],
+        "chunks_count": len(chunks),
+        "chunks": chunks,
+    }
+
+
 @router.get("/{document_id}/download")
 def download_document(
     document_id: int,

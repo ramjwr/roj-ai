@@ -597,11 +597,13 @@ def _format_source_details(chunk, metadata):
     chapter_title = _metadata_value(
         metadata,
         "chapter_title",
+        "section_title",
+        "slide_title",
     )
 
     if chapter_title:
         source_details.append(
-            f"Chapter title: {chapter_title}"
+            f"Section: {chapter_title}"
         )
 
     sheet_name = _metadata_value(

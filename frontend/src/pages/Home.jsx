@@ -3,7 +3,7 @@ import { useState } from "react";
 import Sidebar from "../components/Sidebar";
 import ChatBox from "../components/ChatBox";
 
-export default function Home({ onLogout }) {
+export default function Home({ onLogout, uiLang, setUiLang }) {
     const [activeSessionId, setActiveSessionId] = useState(null);
     const [sessions, setSessions] = useState([]);
 
@@ -12,7 +12,7 @@ export default function Home({ onLogout }) {
     }
 
     return (
-        <div className="flex h-screen bg-zinc-900 text-white">
+        <div className="flex h-screen bg-[#FDFCF9] text-[#292638] overflow-hidden">
             <Sidebar
                 sessions={sessions}
                 setSessions={setSessions}
@@ -20,12 +20,15 @@ export default function Home({ onLogout }) {
                 onSelectSession={setActiveSessionId}
                 onNewChat={handleNewChat}
                 onLogout={onLogout}
+                uiLang={uiLang}
+                setUiLang={setUiLang}
             />
 
             <ChatBox
                 sessionId={activeSessionId}
                 onSessionCreated={setActiveSessionId}
                 setSessions={setSessions}
+                uiLang={uiLang}
             />
         </div>
     );

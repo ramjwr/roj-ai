@@ -349,7 +349,7 @@ def _parse_ods(path):
                     else _get_ods_cell_text(cell)
                 )
 
-            row_values.extend([value] * repeat)
+                row_values.extend([value] * repeat)
 
             row_repeat = _get_repeat_count(table_row,"numberrowsrepeated",)
 

@@ -35,7 +35,7 @@ OCR_LANGUAGES = {
     "english": "eng",
     "sorani": "ckbLayer+eng",
     "kurmanji": "kmr+eng",
-    "unknown": "ara+eng+ckbLayer+kmr",
+    "unknown": "ara+eng+ckbLayer+ckb+kmr",
 }
 
 DEFAULT_PSM = 6
@@ -127,11 +127,22 @@ def _validate_ocr_languages(language_string: str, allow_partial: bool = False) -
         ) from exc
 
     requested_languages = language_string.split("+")
-    available_languages = [
-        lang for lang in requested_languages
-        if lang in installed_languages
-    ]
-    missing_languages = set(requested_languages) - installed_languages
+    available_languages = []
+    for lang in requested_languages:
+        if lang in installed_languages:
+            available_languages.append(lang)
+        elif lang == "ckbLayer" and "ckb" in installed_languages:
+            available_languages.append("ckb")
+        elif lang == "ckb" and "ckbLayer" in installed_languages:
+            available_languages.append("ckbLayer")
+
+    # Deduplicate while preserving order
+    available_languages = list(dict.fromkeys(available_languages))
+    missing_languages = set(requested_languages) - set(available_languages) - (
+        {"ckbLayer"} if "ckb" in installed_languages else set()
+    ) - (
+        {"ckb"} if "ckbLayer" in installed_languages else set()
+    )
 
     if allow_partial:
         if not available_languages:
@@ -149,7 +160,7 @@ def _validate_ocr_languages(language_string: str, allow_partial: bool = False) -
             "Install the required traineddata files."
         )
 
-    return language_string
+    return "+".join(available_languages)
 
 
 

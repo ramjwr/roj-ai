@@ -19,6 +19,8 @@ KURMANJI_WORDS = {
     "tu",
     "em",
     "kurdî",
+    "kurmancî",
+    "kurmanji",
     "rojbaş",
     "heval",
     "dikim",
@@ -35,6 +37,28 @@ KURMANJI_WORDS = {
     "dibêjim",
     "nav",
     "ziman",
+    "rave",
+    "bike",
+    "bikin",
+    "kurte",
+    "kurt",
+    "pirs",
+    "pirsên",
+    "bersiv",
+    "îmtîhan",
+    "ezmûn",
+    "ezmûnê",
+    "îmtîhanê",
+    "waneyê",
+    "belge",
+    "belgeyê",
+    "pel",
+    "hêsan",
+    "navîn",
+    "pêşketî",
+    "test",
+    "bixwîne",
+    "çêke",
 }
 
 SORANI_WORDS = {
@@ -42,6 +66,7 @@ SORANI_WORDS = {
     "چۆنی",
     "باشی",
     "کوردی",
+    "سۆرانی",
     "دەکات",
     "دەتوانم",
     "زانکۆ",
@@ -58,10 +83,30 @@ SORANI_WORDS = {
     "خوێندن",
     "قوتابی",
     "سوپاس",
+    "ڕوونکردنەوە",
+    "ڕوونی",
+    "بکەرەوە",
+    "کورتکردنەوە",
+    "کورت",
+    "پرسیار",
+    "وەڵام",
+    "تاقیکردنەوە",
+    "وانە",
+    "وانەکە",
+    "فایل",
+    "پەڕگە",
+    "سادە",
+    "ئاسان",
+    "مامناوەند",
+    "پێشکەوتوو",
+    "دروست",
+    "بکە",
+    "بۆم",
 }
 
 ARABIC_WORDS = {
     "مرحبا",
+    "مرحباً",
     "السلام",
     "عليكم",
     "كيف",
@@ -84,6 +129,18 @@ ARABIC_WORDS = {
     "يمكن",
     "اللغة",
     "العربية",
+    "اشرح",
+    "لخص",
+    "لخّص",
+    "بسط",
+    "بسّط",
+    "اختبار",
+    "امتحان",
+    "أسئلة",
+    "اسئلة",
+    "ملف",
+    "مستند",
+    "محاضرة",
 }
 
 ENGLISH_WORDS = {
@@ -94,11 +151,19 @@ ENGLISH_WORDS = {
     "how",
     "why",
     "hello",
+    "hi",
+    "hey",
+    "thanks",
     "help",
     "please",
     "can",
     "you",
     "explain",
+    "summarize",
+    "summary",
+    "simplify",
+    "extract",
+    "read",
     "write",
     "code",
     "with",
@@ -106,6 +171,13 @@ ENGLISH_WORDS = {
     "this",
     "that",
     "and",
+    "or",
+    "in",
+    "on",
+    "to",
+    "of",
+    "a",
+    "an",
     "my",
     "have",
     "has",
@@ -122,6 +194,28 @@ ENGLISH_WORDS = {
     "language",
     "student",
     "university",
+    "quiz",
+    "exam",
+    "test",
+    "question",
+    "questions",
+    "answer",
+    "answers",
+    "make",
+    "create",
+    "generate",
+    "lecture",
+    "document",
+    "file",
+    "pdf",
+    "slides",
+    "notes",
+    "easy",
+    "medium",
+    "hard",
+    "advanced",
+    "beginner",
+    "intermediate",
 }
 
 
@@ -167,10 +261,6 @@ def detect_language(text: str) -> str:
 
     Returns:
         arabic | english | sorani | kurmanji | unknown
-
-    Note:
-        Short text and Kurdish text without distinctive characters
-        may be ambiguous. Such cases are handled conservatively.
     """
     text = _normalize_text(text)
 
@@ -202,9 +292,6 @@ def detect_language(text: str) -> str:
         if sorani_score >= 3:
             return "sorani"
 
-        # Arabic-script text without sufficient Sorani evidence
-        # defaults to Arabic. Some short Sorani phrases may remain
-        # indistinguishable without additional context.
         return "arabic"
 
     # Detect Latin-script Kurmanji.
@@ -228,3 +315,101 @@ def detect_language(text: str) -> str:
         return "english"
 
     return "unknown"
+
+
+EXPLICIT_LANGUAGE_PATTERNS = {
+    "english": (
+        r"\bin\s+english\b",
+        r"\bto\s+english\b",
+        r"\benglish\s+language\b",
+        r"باللغة\s*الإنجليزية",
+        r"باللغة\s*الانجليزية",
+        r"بالإنجليزية",
+        r"بالانجليزية",
+        r"بالإنجليزي",
+        r"بالانجليزي",
+        r"للإنجليزية",
+        r"للانجليزية",
+        r"بە\s*ئینگلیزی",
+        r"بە\s*زمانی\s*ئینگلیزی",
+        r"\bbi\s+îngilîzî\b",
+        r"\bbi\s+ingilizi\b",
+        r"\bbi\s+english\b",
+    ),
+    "arabic": (
+        r"\bin\s+arabic\b",
+        r"\bto\s+arabic\b",
+        r"\barabic\s+language\b",
+        r"باللغة\s*العربية",
+        r"بالعربية",
+        r"بالعربي",
+        r"للعربية",
+        r"بە\s*عەرەبی",
+        r"بە\s*زمانی\s*عەرەبی",
+        r"\bbi\s+erebî\b",
+        r"\bbi\s+erebi\b",
+        r"\bbi\s+arabic\b",
+    ),
+    "sorani": (
+        r"\bin\s+sorani\b",
+        r"\bto\s+sorani\b",
+        r"\bsorani\s+kurdish\b",
+        r"بالسورانية",
+        r"بالسوراني",
+        r"بالكوردية\s*السورانية",
+        r"بە\s*سۆرانی",
+        r"بە\s*کوردی\s*سۆرانی",
+        r"\bbi\s+soranî\b",
+        r"\bbi\s+sorani\b",
+    ),
+    "kurmanji": (
+        r"\bin\s+kurmanji\b",
+        r"\bto\s+kurmanji\b",
+        r"\bkurmanji\s+kurdish\b",
+        r"بالكرمانجية",
+        r"بالكرمانجي",
+        r"بالكوردية\s*الكرمانجية",
+        r"بە\s*کورمانجی",
+        r"بە\s*کوردی\s*کورمانجی",
+        r"\bbi\s+kurmancî\b",
+        r"\bbi\s+kurmanci\b",
+        r"\bbi\s+kurmanji\b",
+    ),
+}
+
+
+def detect_requested_language(text: str) -> str | None:
+    """
+    Detect if the user explicitly requested a specific output language
+    (e.g. 'Summarize this in English', 'اشرح بالسوراني', 'bi kurmancî').
+    """
+    normalized = _normalize_text(text).casefold()
+
+    if not normalized:
+        return None
+
+    for lang, patterns in EXPLICIT_LANGUAGE_PATTERNS.items():
+        for pattern in patterns:
+            if re.search(pattern, normalized, flags=re.UNICODE):
+                return lang
+
+    return None
+
+
+def resolve_response_language(
+    text: str,
+    fallback: str = "unknown",
+) -> str:
+    """
+    Resolve the response language, prioritizing explicit user language
+    requests over message script/word detection.
+    """
+    explicit = detect_requested_language(text)
+    if explicit:
+        return explicit
+
+    detected = detect_language(text)
+    if detected != "unknown":
+        return detected
+
+    return fallback or "unknown"

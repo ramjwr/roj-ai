@@ -423,8 +423,7 @@ def extract_document_units(document: dict) -> list[dict]:
                 else []
             )
 
-            row_units_added = 0
-
+            formatted_rows = []
             for row_index, row in enumerate(valid_rows, start=1):
                 if not isinstance(row, dict):
                     continue
@@ -438,24 +437,52 @@ def extract_document_units(document: dict) -> list[dict]:
 
                 if not isinstance(content, str) or not content.strip():
                     cells = row.get("cells")
-
                     if isinstance(cells, list):
                         content = " | ".join(
                             str(value) if value is not None else ""
                             for value in cells
                         )
 
-                before_count = len(units)
+                if isinstance(content, str) and content.strip():
+                    row_num = row.get("row_number", row_index)
+                    formatted_rows.append((row_num, content.strip()))
 
-                add_unit(
-                    content,
-                    "spreadsheet_row",
-                    row.get("row_number", row_index),
-                    {
-                        "sheet_name": sheet_name,
-                    },
+            # Group rows into batches so spreadsheets keep column headers
+            # and row ranges without creating hundreds of tiny 1-row chunks.
+            batch_size = 25
+            row_units_added = 0
+            header_line = (
+                f"Columns: {formatted_rows[0][1]}"
+                if formatted_rows
+                else ""
+            )
+
+            for start_idx in range(0, len(formatted_rows), batch_size):
+                batch = formatted_rows[start_idx:start_idx + batch_size]
+                start_row = batch[0][0]
+                end_row = batch[-1][0]
+                row_label = (
+                    f"{start_row}"
+                    if start_row == end_row
+                    else f"{start_row}-{end_row}"
                 )
 
+                lines = []
+                if start_idx > 0 and header_line:
+                    lines.append(header_line)
+                for r_num, r_text in batch:
+                    lines.append(f"[Row {r_num}] {r_text}")
+
+                before_count = len(units)
+                add_unit(
+                    "\n".join(lines),
+                    "spreadsheet_row",
+                    start_row,
+                    {
+                        "sheet_name": sheet_name,
+                        "row_number": row_label,
+                    },
+                )
                 if len(units) > before_count:
                     row_units_added += 1
 
