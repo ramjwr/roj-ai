@@ -1,13 +1,33 @@
-
+﻿
+# Existing backend dependencies
 fastapi
 uvicorn[standard]
 google-genai
 python-dotenv
 pwdlib[argon2]
 PyJWT
+python-multipart==0.0.34
 
 # Document processing
 PyMuPDF==1.26.7
 python-docx==1.2.0
 python-pptx==1.0.2
-python-multipart==0.0.34
+
+# Images and OCR
+Pillow
+pytesseract
+
+# Spreadsheets
+openpyxl
+xlrd
+odfpy
+
+# Text and ebook formats
+striprtf
+ebooklib
+beautifulsoup4
+charset-normalizer
+PyYAML
+
+# Audio and video processing foundation
+faster-whisper

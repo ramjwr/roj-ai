@@ -7,6 +7,11 @@ import Home from "./pages/Home";
 function App() {
     const [user, setUser] = useState(null);
     const [checkingAuth, setCheckingAuth] = useState(true);
+    
+    useEffect(() => {
+    document.documentElement.dir = "rtl";
+    document.documentElement.lang = "ar";
+    }, []);
 
     useEffect(() => {
         async function checkAuth() {

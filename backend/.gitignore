@@ -1,4 +1,20 @@
+
 __pycache__/
 *.pyc
+
+# Python virtual environments
 venv/
+.venv/
+
+# Environment variables and secrets
 .env
+.env.*
+
+# SQLite databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Uploaded documents
+uploads/

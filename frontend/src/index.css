@@ -1,1 +1,62 @@
+
 @import "tailwindcss";
+
+/* Base document direction */
+html {
+  direction: ltr;
+  text-align: start;
+}
+
+html[dir="rtl"] {
+  direction: rtl;
+}
+
+html[dir="ltr"] {
+  direction: ltr;
+}
+
+/* Global layout defaults */
+body {
+  margin: 0;
+  min-width: 320px;
+  text-align: start;
+}
+
+/* Form controls inherit the active language direction */
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
+
+html[dir="rtl"] input,
+html[dir="rtl"] textarea,
+html[dir="rtl"] select {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="ltr"] input,
+html[dir="ltr"] textarea,
+html[dir="ltr"] select {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Preserve left-to-right direction for technical content */
+[dir="ltr"] code,
+[dir="ltr"] pre,
+[dir="ltr"] .technical-content {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Allow explicit direction overrides */
+[dir="rtl"] {
+  text-align: start;
+}
+
+[dir="ltr"] {
+  text-align: start;
+}
