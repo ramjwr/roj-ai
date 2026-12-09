@@ -16,19 +16,21 @@ INTENT_KEYWORDS = {
         "bernamekirin", "bername", "kod", "koda",
         "programasyon", "nivîsîna kodê",
     },
+
     "translation": {
         "translate", "translation", "translator", "translated",
         "ترجم", "ترجمة", "ترجملي", "ترجم لي", "ترجمه",
         "وەرگێڕان", "وەرگێڕە", "وەرگێڕی",
         "wergerandin", "werger", "wergerîne",
     },
+
     "math": {
         "calculate", "calculation", "solve", "equation",
         "integral", "derivative", "differentiate", "mathematics",
         "math", "algebra", "geometry", "probability",
         "احسب", "حساب", "حسابات", "حل المعادلة", "حل المسألة",
         "معادلة", "معادلات", "تكامل", "اشتقاق", "رياضيات",
-        "رياضيات", "جبر", "هندسة", "احسبلي",
+        "جبر", "هندسة", "احسبلي",
         "بیرکاری", "ژمێرکاری", "هاوکێشە", "هاوکێشەکان",
         "چارەسەرکردن", "ئەنتیگرال", "ماتماتیک",
         "matematîk", "matematîkê", "hesabkirin",
@@ -50,11 +52,7 @@ def _normalize(text: str) -> str:
 
 
 def _contains_keyword(text: str, keyword: str) -> bool:
-    """
-    Match complete words or phrases where possible.
-    Preserve substring matching for programming symbols and
-    language-specific forms that may be attached to suffixes.
-    """
+    """Match complete words or phrases where possible."""
     keyword = _normalize(keyword)
 
     if not keyword:
@@ -90,8 +88,6 @@ def detect_intent(message: str) -> str:
     if not text:
         return "general"
 
-    # Translation is checked first because a user may ask to
-    # translate programming or mathematical content.
     priority = (
         "translation",
         "programming",
@@ -107,54 +103,113 @@ def detect_intent(message: str) -> str:
 
     return "general"
 
+
 ACADEMIC_TASK_KEYWORDS = {
     "exam_questions": {
-        "generate exam questions", "exam questions",
-        "create exam", "make exam questions",
-        "questions with answers", "exam preparation",
-        "أسئلة امتحانية", "اسئلة امتحانية",
-        "أنشئ أسئلة", "انشئ اسئلة",
-        "ولد أسئلة", "ولّد أسئلة",
-        "أسئلة مع الإجابات", "اسئلة مع الاجوبة",
-        "أسئلة وأجوبة", "اسئلة واجوبة",
-        "پرسیاری تاقیکردنەوە", "پرسیاری تاقیکردنەوەکان",
+        "generate exam questions",
+        "exam questions",
+        "create exam",
+        "make exam questions",
+        "questions with answers",
+        "exam preparation",
+        "أسئلة امتحانية",
+        "اسئلة امتحانية",
+        "أنشئ أسئلة",
+        "انشئ اسئلة",
+        "ولد أسئلة",
+        "ولّد أسئلة",
+        "أسئلة مع الإجابات",
+        "اسئلة مع الاجوبة",
+        "أسئلة وأجوبة",
+        "اسئلة واجوبة",
+        "پرسیاری تاقیکردنەوە",
+        "پرسیاری تاقیکردنەوەکان",
         "پرسیار و وەڵام",
-        "pirsên îmtîhanê", "pirsên ezmûnê",
+        "pirsên îmtîhanê",
+        "pirsên ezmûnê",
         "pirs û bersiv",
     },
+
     "quiz": {
-        "quiz", "short quiz", "make a quiz",
-        "create a quiz", "test me", "practice test",
+        "quiz",
+        "short quiz",
+        "make a quiz",
+        "create a quiz",
+        "test me",
+        "practice test",
         "multiple choice questions",
-        "اختبار قصير", "اختبرني", "أنشئ اختبار",
-        "انشئ اختبار", "اعمل اختبار", "أسئلة اختيار من متعدد",
-        "تاقیکردنەوەی کورت", "تاقیکردنەوە دروست بکە",
-        "quizê kurt", "test bike",
+        "interactive quiz",
+        "اختبار",
+        "اختبارات",
+        "اختبار تفاعلي",
+        "اختبار قصير",
+        "اختبرني",
+        "اختبر معلوماتي",
+        "اختبر معرفتي",
+        "أنشئ اختبار",
+        "انشئ اختبار",
+        "اعمل اختبار",
+        "اعملي اختبار",
+        "اعمللي اختبار",
+        "اعمل لي اختبار",
+        "بدي اختبار",
+        "بدي كويز",
+        "اريد اختبار",
+        "أريد اختبار",
+        "جهزلي اختبار",
+        "جهز لي اختبار",
+        "سوي اختبار",
+        "سويلي اختبار",
+        "سوّي اختبار",
+        "اعطيني اختبار",
+        "عطيني اختبار",
+        "كويز",
+        "اسألني أسئلة",
+        "اسالني اسئلة",
+        "أسئلة اختيار من متعدد",
+        "اسئلة اختيار من متعدد",
+        "اختيار من متعدد",
+        "امتحان تفاعلي",
+        "امتحان تجريبي",
+        "تاقیکردنەوەی کورت",
+        "تاقیکردنەوە دروست بکە",
+        "quizê kurt",
+        "test bike",
     },
+
     "simplify": {
-    "simplify", "simply", "in simple terms",
-    "in a simple way", "simple explanation",
-    "explain simply", "explain like a beginner",
-    "explain for beginners", "make it easier",
-    "for beginners",
-
-    "شرح مبسط", "اشرح ببساطة", "ببساطة",
-    "بشكل مبسط", "بطريقة مبسطة", "بطريقة سهلة",
-    "بأسلوب مبسط", "بسط الشرح", "بسّط الشرح",
-    "اشرح للمبتدئين", "للمبتدئين",
-
-    "بە سادەیی ڕوونی بکەرەوە",
-    "بە زمانی سادە",
-    "bi awayekî hêsan rave bike",
-    "bi zimanê hêsan",
-},
+        "simplify",
+        "simply",
+        "in simple terms",
+        "in a simple way",
+        "simple explanation",
+        "explain simply",
+        "explain like a beginner",
+        "explain for beginners",
+        "make it easier",
+        "for beginners",
+        "شرح مبسط",
+        "اشرح ببساطة",
+        "ببساطة",
+        "بشكل مبسط",
+        "بطريقة مبسطة",
+        "بطريقة سهلة",
+        "بأسلوب مبسط",
+        "بسط الشرح",
+        "بسّط الشرح",
+        "اشرح للمبتدئين",
+        "للمبتدئين",
+        "بە سادەیی ڕوونی بکەرەوە",
+        "بە زمانی سادە",
+        "bi awayekî hêsan rave bike",
+        "bi zimanê hêsan",
+    },
 }
 
 
 def detect_academic_task(message: str) -> str:
     """
-    Detect a specific academic task without changing
-    the existing broad intent classification.
+    Detect a specific academic task.
 
     Supported results:
         exam_questions

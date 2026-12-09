@@ -381,3 +381,30 @@ def delete_document(document_id, user_id):
         )
 
         return cursor.rowcount > 0
+
+    
+def delete_session_documents(session_id, user_id):
+    """
+    Delete documents linked to a session.
+    Document chunks are deleted automatically through CASCADE.
+    Return file paths so the API can remove the physical files.
+    """
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT file_path
+            FROM documents
+            WHERE session_id = ? AND user_id = ?
+            """,
+            (session_id, user_id)
+        ).fetchall()
+
+        conn.execute(
+            """
+            DELETE FROM documents
+            WHERE session_id = ? AND user_id = ?
+            """,
+            (session_id, user_id)
+        )
+
+        return [row["file_path"] for row in rows]
