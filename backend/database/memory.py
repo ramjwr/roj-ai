@@ -231,3 +231,41 @@ def rename_session(session_id: int, user_id: int, new_title: str):
         )
 
         return result.rowcount > 0
+
+    
+def delete_session(session_id: str, user_id: int):
+    """
+    Delete a session and all its messages.
+    Only the owner of the session can delete it.
+    """
+    with get_connection() as conn:
+        session = conn.execute(
+            """
+            SELECT id
+            FROM sessions
+            WHERE id = ? AND user_id = ?
+            """,
+            (session_id, user_id)
+        ).fetchone()
+
+        if session is None:
+            return False
+
+        # Delete messages first because there is no ON DELETE CASCADE.
+        conn.execute(
+            """
+            DELETE FROM messages
+            WHERE session_id = ?
+            """,
+            (session_id,)
+        )
+
+        conn.execute(
+            """
+            DELETE FROM sessions
+            WHERE id = ? AND user_id = ?
+            """,
+            (session_id, user_id)
+        )
+
+        return True

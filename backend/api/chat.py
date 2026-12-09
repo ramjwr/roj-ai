@@ -3,6 +3,21 @@ import json
 import logging
 from uuid import uuid4
 
+from database.memory import (
+    create_session,
+    save,
+    load_last,
+    get_sessions,
+    get_session_messages,
+    session_belongs_to_user,
+    update_session_title,
+    rename_session,
+    delete_session,
+)
+
+from pathlib import Path
+from database.documents import delete_session_documents
+
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
 
@@ -747,4 +762,60 @@ def update_session_name(
     return {
         "success": True,
         "title": title[:60],
+    }
+
+
+@router.delete("/chat/sessions/{session_id}")
+def remove_chat_session(
+    session_id: str,
+    user=Depends(get_current_user),
+):
+    """Delete a chat session and its associated documents."""
+
+    user_id = user["id"]
+
+    if not session_belongs_to_user(session_id, user_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Session not found",
+        )
+
+    # Collect and delete document records belonging to this session.
+    file_paths = delete_session_documents(
+        session_id,
+        user_id,
+    )
+
+    # Delete physical files, but only inside this user's upload folder.
+    upload_dir = (
+        Path(__file__).resolve().parents[1]
+        / "uploads"
+        / str(user_id)
+    ).resolve()
+
+    for file_path in file_paths:
+        try:
+            resolved_path = Path(file_path).resolve()
+            resolved_path.relative_to(upload_dir)
+
+            if resolved_path.is_file():
+                resolved_path.unlink()
+
+        except (ValueError, OSError):
+            logger.exception(
+                "Could not safely remove uploaded file: %s",
+                file_path,
+            )
+
+    deleted = delete_session(session_id, user_id)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Session not found",
+        )
+
+    return {
+        "success": True,
+        "message": "Conversation deleted successfully.",
     }
