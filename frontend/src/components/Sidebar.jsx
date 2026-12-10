@@ -21,6 +21,10 @@ export default function Sidebar({
   const [saving, setSaving] = useState(false);
   const [renameError, setRenameError] = useState("");
 
+  const [deletingSessionId, setDeletingSessionId] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [confirmDeleteSession, setConfirmDeleteSession] = useState(null);
+
   const t = getUiStrings(uiLang);
 
   useEffect(() => {
@@ -46,6 +50,7 @@ export default function Sidebar({
     setEditingSessionId(session.id);
     setEditingTitle(session.title || "");
     setRenameError("");
+    setDeleteError("");
   }
 
   function cancelEditing() {
@@ -91,10 +96,47 @@ export default function Sidebar({
       console.error("Failed to rename session:", err);
       setRenameError(
         err.response?.data?.detail ||
-          "تعذر تعديل اسم المحادثة. حاول مرة أخرى."
+        "تعذر تعديل اسم المحادثة. حاول مرة أخرى."
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function deleteSession(session) {
+    if (!session) return;
+
+    const sessionId = session.id;
+    const wasActive = activeSessionId === sessionId;
+
+    try {
+      setDeletingSessionId(sessionId);
+      setDeleteError("");
+
+      await api.delete(`/chat/sessions/${sessionId}`);
+
+      setSessions((previousSessions) =>
+        previousSessions.filter((item) => item.id !== sessionId)
+      );
+
+      if (editingSessionId === sessionId) {
+        cancelEditing();
+      }
+
+      setConfirmDeleteSession(null);
+
+      if (wasActive) {
+        onNewChat();
+      }
+    } catch (err) {
+      console.error("Failed to delete session:", err);
+
+      setDeleteError(
+        err.response?.data?.detail ||
+        "تعذر حذف المحادثة. حاول مرة أخرى."
+      );
+    } finally {
+      setDeletingSessionId(null);
     }
   }
 
@@ -120,6 +162,7 @@ export default function Sidebar({
       <div className="grid grid-cols-4 gap-1 bg-[#F1EFE9] p-1 rounded-xl mb-5">
         {UI_LANGUAGES.map((item) => {
           const active = uiLang === item.code;
+
           return (
             <button
               key={item.code}
@@ -168,96 +211,126 @@ export default function Sidebar({
           <div className="text-center py-8 px-3">
             <div className="text-3xl mb-3">💬</div>
             <p className="text-sm text-[#9993A6]">{t.noConversations}</p>
-            <p className="text-xs text-[#B5AFBC] mt-1">{t.startFirstChat}</p>
+            <p className="text-xs text-[#B5AFBC] mt-1">
+              {t.startFirstChat}
+            </p>
           </div>
         )}
 
         <div className="space-y-2">
-          {sessions.map((session) => (
-            <div
-              key={session.id}
-              className={`rounded-xl transition-all duration-200 ${
-                activeSessionId === session.id
-                  ? "bg-[#EEEAFB]"
-                  : "hover:bg-[#F0EEE9]"
-              }`}
-            >
-              {editingSessionId === session.id ? (
-                <div className="p-2">
-                  <input
-                    type="text"
-                    value={editingTitle}
-                    onChange={(e) => setEditingTitle(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !saving) {
-                        saveNewTitle(session.id);
-                      }
-                      if (e.key === "Escape" && !saving) {
-                        cancelEditing();
-                      }
-                    }}
-                    maxLength={60}
-                    autoFocus
-                    disabled={saving}
-                    dir="auto"
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#C8BDF0] outline-none focus:ring-2 focus:ring-violet-200 bg-white text-[#393347]"
-                    placeholder={t.conversationNamePlaceholder}
-                  />
+          {sessions.map((session) => {
+            const deleting = deletingSessionId === session.id;
 
-                  <div className="flex gap-2 mt-2">
+            return (
+              <div
+                key={session.id}
+                className={`rounded-xl transition-all duration-200 ${
+                  activeSessionId === session.id
+                    ? "bg-[#EEEAFB]"
+                    : "hover:bg-[#F0EEE9]"
+                }`}
+              >
+                {editingSessionId === session.id ? (
+                  <div className="p-2">
+                    <input
+                      type="text"
+                      value={editingTitle}
+                      onChange={(e) => setEditingTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !saving) {
+                          saveNewTitle(session.id);
+                        }
+
+                        if (e.key === "Escape" && !saving) {
+                          cancelEditing();
+                        }
+                      }}
+                      maxLength={60}
+                      autoFocus
+                      disabled={saving}
+                      dir="auto"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#C8BDF0] outline-none focus:ring-2 focus:ring-violet-200 bg-white text-[#393347]"
+                      placeholder={t.conversationNamePlaceholder}
+                    />
+
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        type="button"
+                        onClick={() => saveNewTitle(session.id)}
+                        disabled={saving}
+                        className="flex-1 bg-[#7662D9] hover:bg-[#6652C9] text-white text-xs py-2 rounded-lg disabled:opacity-50"
+                      >
+                        {saving ? t.saving : `✓ ${t.save}`}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={cancelEditing}
+                        disabled={saving}
+                        className="flex-1 bg-[#EAE7E1] hover:bg-[#DEDAD2] text-[#777181] text-xs py-2 rounded-lg disabled:opacity-50"
+                      >
+                        {t.cancel}
+                      </button>
+                    </div>
+
+                    {renameError && (
+                      <p className="text-xs text-red-500 mt-2">
+                        {renameError}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1 p-1">
                     <button
                       type="button"
-                      onClick={() => saveNewTitle(session.id)}
-                      disabled={saving}
-                      className="flex-1 bg-[#7662D9] hover:bg-[#6652C9] text-white text-xs py-2 rounded-lg disabled:opacity-50"
+                      onClick={() => onSelectSession(session.id)}
+                      disabled={deleting}
+                      dir="auto"
+                      className={`flex-1 min-w-0 text-start px-2 py-3 rounded-lg text-sm truncate transition-all duration-200 ${
+                        activeSessionId === session.id
+                          ? "text-[#6955C8] font-semibold"
+                          : "text-[#777181] hover:text-[#292638]"
+                      }`}
+                      title={session.title || t.newChat}
                     >
-                      {saving ? t.saving : `✓ ${t.save}`}
+                      <span className="me-2">💬</span>
+                      {session.title || t.newChat}
                     </button>
 
                     <button
                       type="button"
-                      onClick={cancelEditing}
-                      disabled={saving}
-                      className="flex-1 bg-[#EAE7E1] hover:bg-[#DEDAD2] text-[#777181] text-xs py-2 rounded-lg disabled:opacity-50"
+                      onClick={() => startEditing(session)}
+                      disabled={deleting}
+                      title={t.renameConversation}
+                      className="shrink-0 w-9 h-9 rounded-lg text-[#9993A6] hover:bg-white hover:text-[#7662D9] transition-all disabled:opacity-50"
                     >
-                      {t.cancel}
+                      ✏️
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError("");
+                        setConfirmDeleteSession(session);
+                      }}
+                      disabled={deleting}
+                      title="حذف المحادثة"
+                      className="shrink-0 w-9 h-9 rounded-lg text-[#C2A0A0] hover:bg-red-50 hover:text-red-500 transition-all disabled:opacity-50"
+                    >
+                      🗑
                     </button>
                   </div>
-
-                  {renameError && (
-                    <p className="text-xs text-red-500 mt-2">{renameError}</p>
-                  )}
-                </div>
-              ) : (
-                <div className="flex items-center gap-1 p-1">
-                  <button
-                    type="button"
-                    onClick={() => onSelectSession(session.id)}
-                    dir="auto"
-                    className={`flex-1 min-w-0 text-start px-2 py-3 rounded-lg text-sm truncate transition-all duration-200 ${
-                      activeSessionId === session.id
-                        ? "text-[#6955C8] font-semibold"
-                        : "text-[#777181] hover:text-[#292638]"
-                    }`}
-                    title={session.title || t.newChat}
-                  >
-                    <span className="me-2">💬</span>
-                    {session.title || t.newChat}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => startEditing(session)}
-                    title={t.renameConversation}
-                    className="shrink-0 w-9 h-9 rounded-lg text-[#9993A6] hover:bg-white hover:text-[#7662D9] transition-all"
-                  >
-                    ✏️
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
+                )}
+              </div>
+            );
+          })}
         </div>
+
+        {deleteError && (
+          <p className="mt-3 rounded-xl bg-red-50 p-3 text-center text-xs text-red-500">
+            {deleteError}
+          </p>
+        )}
       </div>
 
       {/* Logout */}
@@ -270,6 +343,59 @@ export default function Sidebar({
           ↪ {t.logout}
         </button>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      {confirmDeleteSession && (
+        <div
+          dir="rtl"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-[#EEEAFB] bg-white p-6 shadow-2xl">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-2xl">
+              🗑
+            </div>
+
+            <h3 className="text-center text-lg font-extrabold text-[#302B40]">
+              حذف المحادثة؟
+            </h3>
+
+            <p className="mt-3 text-center text-sm leading-7 text-[#777181]">
+              هل أنت متأكد من حذف محادثة
+              <span className="font-bold text-[#514477]">
+                {" "}
+                "{confirmDeleteSession.title || "محادثة جديدة"}"
+              </span>
+              ؟
+            </p>
+
+            <p className="mt-2 text-center text-xs text-red-500">
+              سيتم حذف الرسائل والملفات المرتبطة بها نهائياً.
+            </p>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => deleteSession(confirmDeleteSession)}
+                disabled={deletingSessionId !== null}
+                className="flex-1 rounded-xl bg-red-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deletingSessionId
+                  ? "جارٍ الحذف..."
+                  : "نعم، احذف"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteSession(null)}
+                disabled={deletingSessionId !== null}
+                className="flex-1 rounded-xl bg-[#F0EDF5] px-4 py-3 text-sm font-bold text-[#777181] transition hover:bg-[#E5E1EB] disabled:opacity-50"
+              >
+                إلغاء
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

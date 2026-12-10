@@ -16,12 +16,14 @@ INTENT_KEYWORDS = {
         "bernamekirin", "bername", "kod", "koda",
         "programasyon", "nivîsîna kodê",
     },
+
     "translation": {
         "translate", "translation", "translator", "translated",
         "ترجم", "ترجمة", "ترجملي", "ترجم لي", "ترجمه",
         "وەرگێڕان", "وەرگێڕە", "وەرگێڕی",
         "wergerandin", "werger", "wergerîne",
     },
+
     "math": {
         "calculate", "calculation", "solve", "equation",
         "integral", "derivative", "differentiate", "mathematics",
@@ -56,9 +58,7 @@ def _normalize(text: str) -> str:
 
 
 def _contains_keyword(text: str, keyword: str) -> bool:
-    """
-    Match complete words or phrases where possible.
-    """
+    """Match complete words or phrases where possible."""
     keyword = _normalize(keyword)
 
     if not keyword:
@@ -109,13 +109,14 @@ def detect_intent(message: str) -> str:
 
 ACADEMIC_TASK_KEYWORDS = {
     "exam_questions": {
+
         "generate exam questions", "exam questions",
         "create exam", "make exam", "make an exam", "create an exam",
         "make exam questions", "full exam", "exam",
         "questions with answers", "exam preparation",
-        "امتحان", "أسئلة امتحانية", "اسئلة امتحانية",
-        "امتحان شامل", "أنشئ امتحان", "انشئ امتحان", "اعمل امتحان",
-        "أنشئ أسئلة", "انشئ اسئلة",
+        "أسئلة امتحانية", "اسئلة امتحانية",
+        "امتحان", "امتحان شامل", "أنشئ امتحان", "انشئ امتحان",
+        "اعمل امتحان", "أنشئ أسئلة", "انشئ اسئلة",
         "ولد أسئلة", "ولّد أسئلة",
         "أسئلة مع الإجابات", "اسئلة مع الاجوبة",
         "أسئلة وأجوبة", "اسئلة واجوبة",
@@ -124,18 +125,62 @@ ACADEMIC_TASK_KEYWORDS = {
         "pirsên îmtîhanê", "pirsên ezmûnê",
         "îmtîhan", "ezmûn", "ezmûnê çêke", "îmtîhanê çêke",
         "pirs û bersiv",
+
     },
+
     "quiz": {
-        "quiz", "short quiz", "make a quiz",
-        "create a quiz", "test me", "practice test",
-        "multiple choice questions", "mcq",
-        "اختبار", "اختبار قصير", "كويز", "اختبرني", "أنشئ اختبار",
-        "انشئ اختبار", "اعمل اختبار", "أسئلة اختيار من متعدد",
-        "تاقیکردنەوەی کورت", "تاقیکردنەوە دروست بکە", "تاقیکردنەوە",
+
+        "quiz",
+        "short quiz",
+        "make a quiz",
+        "create a quiz",
+        "test me",
+        "practice test",
+        "multiple choice questions",
+        "mcq",
+        "interactive quiz",
+        "اختبار",
+        "اختبارات",
+        "اختبار تفاعلي",
+        "اختبار قصير",
+        "كويز",
+        "اختبرني",
+        "اختبر معلوماتي",
+        "اختبر معرفتي",
+        "أنشئ اختبار",
+        "انشئ اختبار",
+        "اعمل اختبار",
+        "اعملي اختبار",
+        "اعمللي اختبار",
+        "اعمل لي اختبار",
+        "بدي اختبار",
+        "بدي كويز",
+        "اريد اختبار",
+        "أريد اختبار",
+        "جهزلي اختبار",
+        "جهز لي اختبار",
+        "سوي اختبار",
+        "سويلي اختبار",
+        "سوّي اختبار",
+        "اعطيني اختبار",
+        "عطيني اختبار",
+        "اسألني أسئلة",
+        "اسالني اسئلة",
+        "أسئلة اختيار من متعدد",
+        "اسئلة اختيار من متعدد",
+        "اختيار من متعدد",
+        "امتحان تفاعلي",
+        "امتحان تجريبي",
+        "تاقیکردنەوەی کورت",
+        "تاقیکردنەوە دروست بکە",
+        "تاقیکردنەوە",
         "کویز",
-        "quizê kurt", "test bike", "quiz çêke",
+        "quizê kurt",
+        "test bike",
+        "quiz çêke",
+
     },
-    "summarize": {
+ "summarize": {
         "summarize", "summarise", "summary", "give me a summary",
         "summarize this", "summarize the lecture", "summarize this pdf",
         "summarize this document", "key points", "main points",
@@ -172,14 +217,14 @@ ACADEMIC_TASK_KEYWORDS = {
         "استخرج", "استخراج", "اقرأ الملف", "اقرأ المستند", "محتوى الملف",
         "دەربهێنە", "دەرهێنان", "ناوەڕۆکی فایلەکە",
         "derxe", "navêroka pelê", "bixwîne",
+
     },
 }
 
 
 def detect_academic_task(message: str) -> str:
     """
-    Detect a specific academic task without changing
-    the existing broad intent classification.
+    Detect a specific academic task.
 
     Supported results:
         exam_questions | quiz | summarize | simplify | explain | extract | chat

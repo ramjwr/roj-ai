@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -75,125 +76,254 @@ export default function Message({
 
     return (
         <div
-            className={`flex mb-5 ${
+            className={`flex w-full mb-7 ${
                 isUser ? "justify-end" : "justify-start"
             }`}
         >
             <div
                 dir={messageDir}
-                className={`max-w-[85%] sm:max-w-[80%] rounded-2xl px-5 py-3.5 shadow-sm ${
-                    isUser
-                        ? "bg-gradient-to-br from-[#7662D9] to-[#6652C9] text-white"
-                        : "bg-white border border-[#EAE5F2] text-[#292638]"
-                }`}
-            >
-                {!isUser && (
-                    <div className="flex justify-between items-center gap-4 mb-2.5 pb-2 border-b border-[#F4F0FA]">
-                        <span className="text-xs font-semibold text-[#7662D9]" dir="ltr">
-                            ✦ RojAI
-                        </span>
-
-                        <button
-                            type="button"
-                            onClick={copyText}
-                            className="text-xs text-[#9993A6] hover:text-[#7662D9] transition"
+                    className={`min-w-0 ${
+                        isUser
+                            ? "max-w-[88%] sm:max-w-[80%]"
+                            : "w-full max-w-[90%] sm:max-w-[85%]"
+                    }`}
+                >
+                    {isUser ? (
+                        <div
+                            className="rounded-2xl px-5 py-3.5 bg-gradient-to-br from-[#7662D9] to-[#6652C9] text-white shadow-sm"
                         >
-                            {copied ? "✅ Copied" : "📋 Copy"}
-                        </button>
-                    </div>
-                )}
+                            {failed && (
+                                <div className="text-xs text-red-200 mb-2 font-semibold">
+                                    ⚠️ فشل الإرسال
+                                </div>
+                            )}
 
-                {isUser && failed && (
-                    <div className="text-xs text-red-200 mb-2 font-semibold">
-                        ⚠️ فشل الإرسال
-                    </div>
-                )}
+                            <div className="prose-bidi text-sm sm:text-[15px] leading-relaxed break-words">
+                                <ReactMarkdown
+                                    remarkPlugins={[remarkGfm]}
+                                    components={{
+                                        p: ({ children }) => (
+                                            <p dir="auto" className="mb-2.5 last:mb-0 leading-relaxed">
+                                                {children}
+                                            </p>
+                                        ),
+                                        h1: ({ children }) => (
+                                            <h1 dir="auto" className="text-lg font-bold mt-3 mb-2">
+                                                {children}
+                                            </h1>
+                                        ),
+                                        h2: ({ children }) => (
+                                            <h2 dir="auto" className="text-base font-bold mt-3 mb-1.5">
+                                                {children}
+                                            </h2>
+                                        ),
+                                        h3: ({ children }) => (
+                                            <h3 dir="auto" className="text-sm font-bold mt-2.5 mb-1">
+                                                {children}
+                                            </h3>
+                                        ),
+                                        ul: ({ children }) => (
+                                            <ul dir="auto" className="list-disc ps-5 mb-2.5 space-y-1">
+                                                {children}
+                                            </ul>
+                                        ),
+                                        ol: ({ children }) => (
+                                            <ol dir="auto" className="list-decimal ps-5 mb-2.5 space-y-1">
+                                                {children}
+                                            </ol>
+                                        ),
+                                        li: ({ children }) => (
+                                            <li dir="auto" className="leading-relaxed">
+                                                {children}
+                                            </li>
+                                        ),
+                                        blockquote: ({ children }) => (
+                                            <blockquote className="border-s-4 ps-3 my-2 italic border-white/50 text-white/90">
+                                                {children}
+                                            </blockquote>
+                                        ),
+                                        code({ className, children, ...props }) {
+                                            const match = /language-(\w+)/.exec(className || "");
+                                            const codeText = String(children).replace(/\n$/, "");
+                                            const isMultiline = codeText.includes("\n") || Boolean(match);
 
-                <div className="prose-bidi text-sm sm:text-[15px] leading-relaxed break-words">
-                    <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
-                        components={{
-                            p: ({ children }) => (
-                                <p dir="auto" className="mb-2.5 last:mb-0 leading-relaxed">
-                                    {children}
-                                </p>
-                            ),
-                            h1: ({ children }) => (
-                                <h1 dir="auto" className="text-lg font-bold mt-3 mb-2">
-                                    {children}
-                                </h1>
-                            ),
-                            h2: ({ children }) => (
-                                <h2 dir="auto" className="text-base font-bold mt-3 mb-1.5">
-                                    {children}
-                                </h2>
-                            ),
-                            h3: ({ children }) => (
-                                <h3 dir="auto" className="text-sm font-bold mt-2.5 mb-1">
-                                    {children}
-                                </h3>
-                            ),
-                            ul: ({ children }) => (
-                                <ul dir="auto" className="list-disc ps-5 mb-2.5 space-y-1">
-                                    {children}
-                                </ul>
-                            ),
-                            ol: ({ children }) => (
-                                <ol dir="auto" className="list-decimal ps-5 mb-2.5 space-y-1">
-                                    {children}
-                                </ol>
-                            ),
-                            li: ({ children }) => (
-                                <li dir="auto" className="leading-relaxed">
-                                    {children}
-                                </li>
-                            ),
-                            blockquote: ({ children }) => (
-                                <blockquote
-                                    dir="auto"
-                                    className={`border-s-4 ps-3 my-2 italic ${
-                                        isUser
-                                            ? "border-white/50 text-white/90"
-                                            : "border-[#A997F5] text-[#5B546B]"
-                                    }`}
+                                            if (isMultiline) {
+                                                return (
+                                                    <CodeBlock
+                                                        language={match ? match[1] : ""}
+                                                        value={codeText}
+                                                    />
+                                                );
+                                            }
+
+                                            return (
+                                                <code
+                                                    dir="ltr"
+                                                    className="ltr-isolate inline-block px-1.5 py-0.5 rounded font-mono text-[0.85em] bg-white/20 text-white"
+                                                    {...props}
+                                                >
+                                                    {children}
+                                                </code>
+                                            );
+                                        },
+                                    }}
                                 >
-                                    {children}
-                                </blockquote>
-                            ),
-                            code({ className, children, ...props }) {
-                                const match = /language-(\w+)/.exec(className || "");
-                                const codeText = String(children).replace(/\n$/, "");
-                                const isMultiline = codeText.includes("\n") || Boolean(match);
+                                    {text || ""}
+                                </ReactMarkdown>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="overflow-hidden rounded-2xl border border-[#EEEAF4] bg-white shadow-sm">
+                            <div className="flex items-center justify-between border-b border-[#F0EDF5] px-4 py-3">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#A997F5] to-[#7662D9] text-lg text-white shadow-sm">
+                                        ✦
+                                    </div>
 
-                                if (isMultiline) {
-                                    return (
-                                        <CodeBlock
-                                            language={match ? match[1] : ""}
-                                            value={codeText}
-                                        />
-                                    );
-                                }
+                                    <div>
+                                        <p className="text-sm font-bold text-[#393347]">
+                                            RojAI
+                                        </p>
+                                        <p className="text-[11px] text-[#A09AAA]">
+                                            مساعدك الدراسي الذكي
+                                        </p>
+                                    </div>
+                                </div>
 
-                                return (
-                                    <code
-                                        dir="ltr"
-                                        className={`ltr-isolate inline-block px-1.5 py-0.5 rounded font-mono text-[0.85em] ${
-                                            isUser
-                                                ? "bg-white/20 text-white"
-                                                : "bg-[#F3F0FF] text-[#5B45C4]"
-                                        }`}
-                                        {...props}
-                                    >
-                                        {children}
-                                    </code>
-                                );
-                            },
-                        }}
-                    >
-                        {text}
-                    </ReactMarkdown>
+                                <button
+                                    type="button"
+                                    onClick={copyText}
+                                    title="نسخ الإجابة"
+                                    className="flex items-center gap-1.5 rounded-lg border border-[#EEEAF4] px-3 py-2 text-xs font-medium text-[#817A91] transition hover:border-[#CFC4F2] hover:bg-[#F8F5FF] hover:text-[#7662D9]"
+                                >
+                                    {copied ? "✓ تم النسخ" : "📋 نسخ"}
+                                </button>
+                            </div>
+
+                            <div
+                                dir="auto"
+                                className="rojai-markdown px-4 py-5 sm:px-6 sm:py-6 text-[15px] leading-8 text-[#393347]"
+                            >
+
+                                <ReactMarkdown
+                                    remarkPlugins={[remarkGfm]}
+                                    components={{
+                                        h1: ({ children }) => (
+                                            <h1 className="mb-5 mt-7 text-2xl font-bold leading-tight text-[#302B40] first:mt-0">
+                                                {children}
+                                            </h1>
+                                        ),
+                                        h2: ({ children }) => (
+                                            <h2 className="mb-4 mt-7 border-b border-[#EEEAF4] pb-2 text-xl font-bold text-[#393347]">
+                                                {children}
+                                            </h2>
+                                        ),
+                                        h3: ({ children }) => (
+                                            <h3 className="mb-3 mt-6 text-lg font-bold text-[#514477]">
+                                                {children}
+                                            </h3>
+                                        ),
+                                        p: ({ children }) => (
+                                            <p dir="auto" className="mb-4 leading-8 last:mb-0">
+                                                {children}
+                                            </p>
+                                        ),
+                                        strong: ({ children }) => (
+                                            <strong className="font-bold text-[#514477]">
+                                                {children}
+                                            </strong>
+                                        ),
+                                        ul: ({ children }) => (
+                                            <ul dir="auto" className="mb-5 mr-5 list-disc space-y-2 marker:text-[#8B78E5]">
+                                                {children}
+                                            </ul>
+                                        ),
+                                        ol: ({ children }) => (
+                                            <ol dir="auto" className="mb-5 mr-5 list-decimal space-y-2 marker:font-bold marker:text-[#7662D9]">
+                                                {children}
+                                            </ol>
+                                        ),
+                                        li: ({ children }) => (
+                                            <li dir="auto" className="pr-1 leading-8">
+                                                {children}
+                                            </li>
+                                        ),
+                                        blockquote: ({ children }) => (
+                                            <blockquote className="my-5 border-r-4 border-[#8B78E5] rounded-r-lg bg-[#F8F6FF] px-4 py-3 text-[#655A82]">
+                                                {children}
+                                            </blockquote>
+                                        ),
+                                        hr: () => (
+                                            <hr className="my-6 border-[#EEEAF4]" />
+                                        ),
+                                        a: ({ href, children }) => (
+                                            <a
+                                                href={href}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="font-semibold text-[#7662D9] underline decoration-[#CFC4F2] underline-offset-4 hover:text-[#5140B0]"
+                                            >
+                                                {children}
+                                            </a>
+                                        ),
+                                        table: ({ children }) => (
+                                            <div className="my-5 overflow-x-auto rounded-xl border border-[#EAE5F2]">
+                                                <table className="w-full border-collapse text-sm text-right">
+                                                    {children}
+                                                </table>
+                                            </div>
+                                        ),
+                                        thead: ({ children }) => (
+                                            <thead className="bg-[#F4F0FF] text-[#514477]">
+                                                {children}
+                                            </thead>
+                                        ),
+                                        th: ({ children }) => (
+                                            <th className="border-b border-[#EAE5F2] px-4 py-3 font-bold">
+                                                {children}
+                                            </th>
+                                        ),
+                                        td: ({ children }) => (
+                                            <td className="border-b border-[#F0EDF5] px-4 py-3">
+                                                {children}
+                                            </td>
+                                        ),
+                                        pre: ({ children }) => (
+                                            <div className="my-5 overflow-hidden rounded-xl">
+                                                {children}
+                                            </div>
+                                        ),
+                                        code({ className, children, ...props }) {
+                                            const match = /language-(\w+)/.exec(className || "");
+                                            const code = String(children).replace(/\n$/, "");
+
+                                            if (match || code.includes("\n")) {
+                                                return (
+                                                    <CodeBlock
+                                                        language={match?.[1] || "text"}
+                                                        value={code}
+                                                    />
+                                                );
+                                            }
+
+                                            return (
+                                                <code
+                                                    dir="ltr"
+                                                    className="ltr-isolate inline-block rounded-md border border-[#EAE5F2] bg-[#F5F2FA] px-1.5 py-1 font-mono text-[13px] text-[#7654B8]"
+                                                    {...props}
+                                                >
+                                                    {children}
+                                                </code>
+                                            );
+                                        },
+                                    }}
+                                >
+                                    {text || ""}
+                                </ReactMarkdown>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
-        </div>
     );
 }
