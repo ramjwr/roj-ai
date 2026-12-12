@@ -8,15 +8,23 @@ import { isRtlLanguage } from "./utils/i18n";
 function App() {
     const [user, setUser] = useState(null);
     const [checkingAuth, setCheckingAuth] = useState(true);
-    const [uiLang, setUiLang] = useState(() => {
-        return localStorage.getItem("rojai_ui_lang") || "ar";
-    });
+    const [uiLang, setUiLang] = useState(
+        () => localStorage.getItem("rojai_ui_lang") || "ar"
+    );
+    const [theme, setTheme] = useState(
+        () => localStorage.getItem("rojai_theme") || "light"
+    );
 
     useEffect(() => {
         document.documentElement.dir = isRtlLanguage(uiLang) ? "rtl" : "ltr";
         document.documentElement.lang = uiLang;
         localStorage.setItem("rojai_ui_lang", uiLang);
     }, [uiLang]);
+
+    useEffect(() => {
+        document.documentElement.classList.toggle("dark", theme === "dark");
+        localStorage.setItem("rojai_theme", theme);
+    }, [theme]);
 
     useEffect(() => {
         async function checkAuth() {
@@ -48,7 +56,7 @@ function App() {
 
     if (checkingAuth) {
         return (
-            <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center text-[#393347]">
+            <div className="min-h-screen flex items-center justify-center bg-[#FDFCF9] text-[#393347]">
                 جاري التحقق من تسجيل الدخول...
             </div>
         );
@@ -60,9 +68,12 @@ function App() {
 
     return (
         <Home
+            user={user}
             onLogout={handleLogout}
             uiLang={uiLang}
             setUiLang={setUiLang}
+            theme={theme}
+            setTheme={setTheme}
         />
     );
 }

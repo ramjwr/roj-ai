@@ -10,6 +10,7 @@ from api.documents import router as documents_router
 from database.users import init_users_table
 from database.memory import init_memory_tables
 from database.documents import init_document_tables
+from database.feedback import init_feedback_table
 
 
 app = FastAPI(
@@ -32,13 +33,12 @@ app.add_middleware(
 
 @app.on_event("startup")
 def initialize_database():
-    # Initialize tables in foreign-key dependency order.
     init_users_table()
     init_memory_tables()
     init_document_tables()
+    init_feedback_table()
 
 
-# Register API routers.
 app.include_router(chat_router)
 app.include_router(feedback_router)
 app.include_router(auth_router)

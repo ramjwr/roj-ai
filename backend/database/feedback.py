@@ -22,17 +22,17 @@ def init_feedback_table():
                 comment TEXT
             )
         """)
+        conn.commit()
 
 
 def save_feedback(question, answer, rating, comment=""):
     with get_connection() as conn:
-        conn.execute(
+        cursor = conn.execute(
             """
             INSERT INTO feedback (question, answer, rating, comment)
             VALUES (?, ?, ?, ?)
             """,
             (question, answer, rating, comment)
         )
-
-
-init_feedback_table()
+        conn.commit()
+        return cursor.lastrowid

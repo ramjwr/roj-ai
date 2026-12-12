@@ -20,13 +20,14 @@ def feedback(
     data: FeedbackRequest,
     user=Depends(get_current_user)
 ):
-    save_feedback(
-        data.question,
-        data.answer,
-        data.rating,
-        data.comment
+    feedback_id = save_feedback(
+        question=data.question,
+        answer=data.answer,
+        rating=data.rating,
+        comment=data.comment
     )
 
     return {
-        "success": True
+        "success": True,
+        "feedback_id": feedback_id
     }

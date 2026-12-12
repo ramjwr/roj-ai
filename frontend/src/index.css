@@ -1,10 +1,18 @@
 
 @import "tailwindcss";
 
+/* Enable class-based dark mode */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Base document direction */
 html {
   direction: rtl;
   text-align: start;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 html[dir="rtl"] {
@@ -19,12 +27,25 @@ html[dir="ltr"] {
 body {
   margin: 0;
   min-width: 320px;
+  min-height: 100vh;
   text-align: start;
   background-color: #FDFCF9;
   color: #292638;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Form controls inherit active or local direction */
+/* Global dark theme */
+html.dark body {
+  background-color: #17161C;
+  color: #F3F1F8;
+}
+
+html.dark #root {
+  min-height: 100vh;
+  background-color: #17161C;
+}
+
+/* Form controls */
 input,
 textarea,
 select,
@@ -32,7 +53,13 @@ button {
   font: inherit;
 }
 
-/* Always isolate code blocks, inline code, URLs, and technical content as LTR */
+html.dark input,
+html.dark textarea,
+html.dark select {
+  color-scheme: dark;
+}
+
+/* Technical content always LTR */
 code,
 pre,
 .technical-content,
@@ -42,7 +69,7 @@ pre,
   text-align: left !important;
 }
 
-/* Keep mixed-direction prose clean */
+/* Mixed-direction prose */
 .prose-bidi p,
 .prose-bidi li,
 .prose-bidi h1,
@@ -78,4 +105,13 @@ pre,
 .prose-bidi th {
   background-color: #F6F3FD;
   font-weight: 600;
+}
+
+html.dark .prose-bidi th,
+html.dark .prose-bidi td {
+  border-color: #403B4C;
+}
+
+html.dark .prose-bidi th {
+  background-color: #292633;
 }
